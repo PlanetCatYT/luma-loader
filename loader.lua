@@ -144,31 +144,39 @@ xpcall(function()
         task.spawn(function()
             spamLoadingScreen(30)
         end)
-
-        dbg("deepwoken: scriptcontext bypass")
-        local e = game:GetService("ScriptContext").Error
-        if not (getconnections and getconstants and setconstant and pcall(function()
-            local t, d = false, os.clock() + 6.7
+        dbg("deepwoken: scriptcontext isclient bypass")
+        local function applyIsClientBypass()
+            if not (getconnections and getconstants and setconstant) then
+                return false
+            end
+            local e = game:GetService("ScriptContext").Error
+            local swapped = false
+            local d = os.clock() + 6.7
             repeat
-                for _, c in ipairs(getconnections(e)) do
-                    local f = c.Function
-                    if f then
-                        pcall(function()
-                            for i, k in pairs(getconstants(f)) do
-                                if k == "IsStudio" then
-                                    setconstant(f, i, "IsClient")
-                                    t = true
+                pcall(function()
+                    for _, c in ipairs(getconnections(e)) do
+                        local f = c.Function
+                        if f then
+                            pcall(function()
+                                for i, k in pairs(getconstants(f)) do
+                                    if k == "IsStudio" then
+                                        setconstant(f, i, "IsClient")
+                                        swapped = true
+                                    end
                                 end
-                            end
-                        end)
+                            end)
+                        end
                     end
-                end
-                if t then break end
+                end)
+                if swapped then break end
                 task.wait(0.67)
             until os.clock() > d
-        end)) then
+            return swapped
+        end
+        if not applyIsClientBypass() then
             return
         end
+        dbg("deepwoken: isclient bypass applied (IsStudio -> IsClient)")
 
         dbg("deepwoken: disabling ClientManager")
         if not lockClientManagerDisabled(30) then
