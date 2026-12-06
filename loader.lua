@@ -173,16 +173,20 @@ xpcall(function()
             until os.clock() > d
             return swapped
         end
-        if not applyIsClientBypass() then
-            return
+        local prepAttempt = 0
+        while true do
+            prepAttempt = prepAttempt + 1
+            dbg("deepwoken: prep attempt " .. prepAttempt)
+            if not applyIsClientBypass() then
+                warn("[luma-loader] isclient bypass failed (attempt " .. prepAttempt .. ") -- retrying")
+            elseif not lockClientManagerDisabled(30) then
+                warn("[luma-loader] ClientManager disable failed (attempt " .. prepAttempt .. ") -- retrying")
+            else
+                dbg("deepwoken: isclient bypass applied (IsStudio -> IsClient) + ClientManager disabled + watched")
+                break
+            end
+            task.wait(math.min(prepAttempt * 0.5, 3))
         end
-        dbg("deepwoken: isclient bypass applied (IsStudio -> IsClient)")
-
-        dbg("deepwoken: disabling ClientManager")
-        if not lockClientManagerDisabled(30) then
-            return
-        end
-        dbg("deepwoken: ClientManager disabled + watched")
     end
 
     do
